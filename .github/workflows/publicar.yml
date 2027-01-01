@@ -1,0 +1,41 @@
+name: Publicar RuckaBang
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.subir.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - id: pagina
+        uses: actions/configure-pages@v5
+      - name: Fabricar el APK
+        working-directory: android
+        env:
+          URL_JUEGO: ${{ steps.pagina.outputs.base_url }}/
+        run: gradle --no-daemon assembleDebug
+      - name: Poner el APK junto al juego
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk web/RuckaBang.apk
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: subir
+        uses: actions/deploy-pages@v4
