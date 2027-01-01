@@ -6,6 +6,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -37,8 +38,20 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        web.addJavascriptInterface(new Puente(), "RuckaApp");
         web.loadUrl(BuildConfig.URL);
         pantallaCompleta();
+    }
+
+    /** Lo único que el juego puede pedirle a la app: cerrarse. */
+    private class Puente {
+        @JavascriptInterface
+        public void cerrar() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() { finishAndRemoveTask(); }
+            });
+        }
     }
 
     @SuppressWarnings("deprecation")
