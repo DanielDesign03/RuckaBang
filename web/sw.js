@@ -1,9 +1,10 @@
-// Trae la última versión; si internet tarda más de 2,5 s (o no hay), abre la última guardada y la nueva queda lista para la próxima vez.
+// El juego guardado en el teléfono es el que se abre. Una versión nueva solo entra cuando el jugador toca «Actualizar»:
+// la página la descarga con ?nuevo= y la deja en esta misma caja.
 const C='ruckabang';
-self.addEventListener('install',()=>self.skipWaiting());
+const CASA=new URL('./',self.location).href;
+self.addEventListener('install',e=>e.waitUntil((async()=>{try{const c=await caches.open(C);if(!await c.match(CASA)){const r=await fetch(CASA,{cache:'no-store'});if(r.ok)await c.put(CASA,r)}}catch(x){}self.skipWaiting()})()));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||u.pathname.endsWith('.apk'))return;
-const clave=u.origin+u.pathname,red=fetch(e.request,{cache:'no-cache'}).then(async r=>{if(r.ok){const k=r.clone();await caches.open(C).then(c=>c.put(clave,k)).catch(()=>{})}return r});
-e.waitUntil(red.catch(()=>{}));
-e.respondWith((async()=>{const vieja=await caches.match(clave).catch(()=>null);if(!vieja)return red;
-return Promise.race([red.catch(()=>vieja),new Promise(r=>setTimeout(()=>r(vieja),2500))])})())});
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||u.pathname.endsWith('.apk')||u.pathname.endsWith('version.json')||u.searchParams.has('nuevo'))return;
+const clave=u.origin+u.pathname.replace(/index\.html$/,'');
+e.respondWith((async()=>{const vieja=await caches.match(clave).catch(()=>null);if(vieja)return vieja;
+const r=await fetch(e.request,{cache:'no-cache'});if(r.ok){const k=r.clone();e.waitUntil(caches.open(C).then(c=>c.put(clave,k)).catch(()=>{}))}return r})())});
